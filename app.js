@@ -11,6 +11,7 @@ const PTS = { A: .5, B: 1, C: 1.5 };
 const parse = (id, part, [t, q, o]) => ({ id, part, t, q, why: '', opts: o.map(s => { const i = s.indexOf('|'); return { ok: s[0] === '+', h: s.slice(1, i), why: s.slice(i + 1) }; }) });
 const BANK = [
   ...PART_A.map((q, i) => parse('a' + i, 'A', q)), ...PART_B.map((q, i) => parse('b' + i, 'B', q)),
+  ...PAST.flatMap((p, k) => p.qs.map((q, i) => ({ ...parse(`p${k}-${i}`, 'A', q), why: `From a past paper: ${p.name}, question ${i + 1}.`, paper: k }))),
   ...CASES.flatMap((c, k) => c.qs.map((q, i) => ({ ...parse(`c${k}-${i}`, 'C', q), kase: k })))
 ];
 const DR = Object.keys(DRILLS);
@@ -57,6 +58,7 @@ const topics = () => {
 };
 const drills = () => { app.innerHTML = `<div class="wrap narrow"><h1>Calculation drills</h1><p>New numbers every time, with the worked solution. Do them on paper with a calculator, as in the exam.</p>${listHTML(DR.map(k => ['d' + k, DRILLS[k].name, ['g:' + k]]))}</div>`; app.querySelectorAll('.bar,.list small').forEach(e => e.remove()); };
 const cases = () => { app.innerHTML = `<div class="wrap narrow"><h1>Case studies</h1><p>Ten questions about one company’s systems, as in Part C. A mock exam uses one of these cases, so save one for it if you want a fresh test.</p>${listHTML(CASES.map((c, k) => ['c' + k, c.name, BANK.filter(q => q.kase === k).map(q => q.id)]))}</div>`; };
+const past = () => { app.innerHTML = `<div class="wrap narrow"><h1>Past papers</h1><p>${PAST.reduce((s, p) => s + p.qs.length, 0)} questions from this course’s earlier tests, in their original order, with one correct answer each. The answers and reasons were worked out for this site and are not an official key.</p>${listHTML(PAST.map((p, k) => ['p' + k, `${p.name}<br><span class="muted">${p.about}</span>`, BANK.filter(q => q.paper === k).map(q => q.id)]))}<p style="margin-top:24px">These questions also appear in the topic sets and in Part A of the mock exam.</p></div>`; };
 const notes = () => { app.innerHTML = `<div class="wrap"><h1>Revision notes</h1><div class="noprint"><p>The facts and formulas the questions rely on. Writing your own A4 sheet by hand from these is good revision.</p><p><button class="alt" onclick="print()">Print</button></p></div><div class="notes">${Object.keys(NOTES).map(t => `<section><h3>${TOPICS[t]}</h3><ul>${NOTES[t].map(n => `<li>${n}</li>`).join('')}</ul></section>`).join('')}</div></div>`; };
 
 // Practice: one question at a time with immediate feedback
@@ -83,6 +85,7 @@ function go(k) {
   if (k === 'wrong') practice('Missed questions', shuffle(wrongIds()), 'topics');
   else if (c === 't') practice(TOPICS[r], shuffle(topicIds(r)), 'topics');
   else if (c === 'd') practice(DRILLS[r].name, ['g:' + r], 'drills', true);
+  else if (c === 'p') practice(PAST[r].name, BANK.filter(q => q.paper == r).map(q => q.id), 'past');
   else if (c === 'c') practice(CASES[r].name, BANK.filter(q => q.kase == r).map(q => q.id), 'cases');
 }
 
@@ -119,7 +122,7 @@ function exam() {
   count(); tick = setInterval(clock, 1000); clock();
 }
 
-const VIEWS = { home, exam, topics, drills, cases, notes };
+const VIEWS = { home, exam, topics, drills, cases, past, notes };
 function route() {
   clearInterval(tick); const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
   document.querySelectorAll('nav a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
